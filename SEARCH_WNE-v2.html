@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Podcasts WNE</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --accent-soft: #e0f2fe;
+    --mark: #fef08a;
+    --danger-bg: #fef2f2;
+    --danger-text: #991b1b;
+    --danger-border: #fecaca;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 1px 2px rgba(15, 23, 42, .04);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  body.has-player { padding-bottom: 112px; }
+
+  .wrap {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  header.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button, select, input[type="text"], input[type="search"], input[type="url"] {
+    font: inherit;
+    color: var(--text);
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: #f1f5f9; }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 1fr repeat(3, minmax(135px, auto)) auto;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .controls input, .controls select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    outline: none;
+  }
+  .controls input:focus, .controls select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, .12);
+  }
+
+  .meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .state-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .state-box.error {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+    text-align: left;
+  }
+  .state-box.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .diag-list {
+    margin: 10px 0;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid var(--danger-border);
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #334155;
+    max-height: 180px;
+    overflow: auto;
+    word-break: break-all;
+  }
+  .diag-item { margin-bottom: 6px; }
+  .diag-item:last-child { margin-bottom: 0; }
+  .recovery-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  .recovery-row input[type="url"] {
+    flex: 1 1 280px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .drop-hint {
+    margin-top: 12px;
+    padding: 12px;
+    border: 2px dashed #fca5a5;
+    border-radius: 8px;
+    background: rgba(255,255,255,.7);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    transition: transform .12s, box-shadow .12s;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, .08);
+  }
+  .thumb-wrap {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: #e2e8f0;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .badge-dur {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    background: rgba(15, 23, 42, .82);
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .card-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .card-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 650;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .card-title:hover { color: var(--accent); }
+  .card-excerpt {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+  .card-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .card-actions .btn { flex: 1; padding: 7px 8px; font-size: 12.5px; text-align: center; }
+  mark {
+    background: var(--mark);
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 3px;
+  }
+
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 20px 0 6px;
+  }
+  .pagination .btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* === BANDEAU PARTENAIRES & OBLIGATIONS DE PUBLICITÉ === */
+  .funding-footer {
+    margin-top: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 20px 16px;
+    box-shadow: var(--shadow);
+  }
+  .funding-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    text-align: center;
+    margin: 0 0 14px;
+  }
+  .funding-eu-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  /* Respect des règles de visibilité UE : emblème au moins aussi grand que les autres logos */
+  .eu-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px 8px 8px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #003399;
+    flex-shrink: 0;
+  }
+  .eu-lockup-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  .eu-lockup-text span:first-child {
+    font-size: 12px;
+    font-weight: 600;
+    color: #003399;
+  }
+  .funder-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 14px;
+  }
+  .funding-inst-row {
+    padding: 16px 0 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .funder-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color .15s, background .15s;
+  }
+  a.funder-tile:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+  }
+  /* Limitation <= 38px pour garantir la prééminence visuelle de l'emblème UE (44px) */
+  .funder-tile img {
+    max-height: 36px;
+    max-width: 155px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .funder-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    line-height: 1.18;
+  }
+  .funder-swatch {
+    width: 4px;
+    height: 28px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .funder-fr-flag {
+    display: inline-flex;
+    width: 24px;
+    height: 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 1px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .funder-fr-flag i {
+    flex: 1;
+    display: block;
+  }
+  .funder-badge-txt {
+    display: flex;
+    flex-direction: column;
+  }
+  .funder-badge-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  .funder-badge-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .funding-secondary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 10px;
+    padding-top: 12px;
+  }
+  .funder-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    font-size: 11.5px;
+    color: #334155;
+    text-decoration: none;
+  }
+  .funder-pill img {
+    max-height: 20px;
+    max-width: 90px;
+    object-fit: contain;
+    display: block;
+  }
+  .funder-pill strong { font-weight: 600; color: #0f172a; }
+  .funding-projects {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.55;
+  }
+  .funding-projects a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .funding-projects a:hover { text-decoration: underline; }
+  .funding-disclaimer {
+    margin: 8px 0 0;
+    font-size: 10.5px;
+    color: #64748b;
+    text-align: center;
+    line-height: 1.45;
+    max-width: 920px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .funding-legal {
+    margin: 8px 0 0;
+    font-size: 11px;
+    color: #475569;
+    text-align: center;
+  }
+  .funding-legal a {
+    color: #0f172a;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .funding-legal a:hover { text-decoration: underline; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 88vh;
+    overflow: auto;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .25);
+    position: relative;
+  }
+  .modal-close {
+    position: sticky;
+    top: 10px;
+    float: right;
+    margin: 10px 10px 0 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.95);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    z-index: 2;
+  }
+  .modal-head {
+    display: flex;
+    gap: 16px;
+    padding: 18px 20px 12px;
+    align-items: flex-start;
+  }
+  .modal-head img {
+    width: 120px;
+    height: 120px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #e2e8f0;
+  }
+  .modal-head h2 { margin: 4px 0 8px; font-size: 18px; line-height: 1.3; }
+  .modal-notes {
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    font-size: 14px;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+  }
+  .modal-notes a { color: var(--accent); }
+  .modal-notes p { margin: 0 0 10px; }
+
+  .player-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 10px 14px;
+    display: none;
+    z-index: 40;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, .25);
+  }
+  .player-bar.open { display: block; }
+  .player-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .player-info { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 280px; }
+  .player-info img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+  .player-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-date { font-size: 11px; color: #94a3b8; }
+  .player-center { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .player-controls { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .p-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .p-btn:hover { background: #334155; }
+  .p-btn.play { background: var(--accent); border-color: var(--accent); font-weight: 600; min-width: 72px; }
+  .player-seek-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .player-seek-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .player-right { display: flex; align-items: center; gap: 6px; }
+  .player-err { font-size: 11px; color: #fca5a5; text-align: center; display: none; }
+
+  @media (max-width: 820px) {
+    body.has-player { padding-bottom: 162px; }
+    .controls { grid-template-columns: 1fr 1fr; }
+    .controls input[type="search"] { grid-column: 1 / -1; }
+    .player-inner { grid-template-columns: 1fr; gap: 6px; }
+    .player-info { max-width: 100%; }
+    .player-right { justify-content: flex-end; }
+    .modal-head { flex-direction: column; }
+    .funding-footer { padding: 16px 12px 14px; }
+    .eu-lockup { max-width: 100%; }
+    .funder-badge-name, .funder-badge-sub { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1 id="elPodcastTitle">Podcasts WNE</h1>
+      <p id="elStatus">Initialisation…</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn" id="btnImportXml">Importer .xml</button>
+      <button type="button" class="btn btn-primary" id="btnRefresh">Actualiser</button>
+      <input type="file" id="fileInput" accept=".xml,.rss,text/xml,application/xml" hidden>
+    </div>
+  </header>
+
+  <section class="controls" aria-label="Recherche et filtres">
+    <input type="search" id="searchInput" placeholder="Rechercher un titre, un thème, un invité…">
+    <select id="yearFilter" aria-label="Filtrer par année">
+      <option value="">Toutes les années</option>
+    </select>
+    <select id="durFilter" aria-label="Filtrer par durée">
+      <option value="">Toutes durées</option>
+      <option value="short">Moins de 10 min</option>
+      <option value="mid">10 à 30 min</option>
+      <option value="long">Plus de 30 min</option>
+    </select>
+    <select id="sortSelect" aria-label="Trier les épisodes">
+      <option value="newest">Plus récents</option>
+      <option value="oldest">Plus anciens</option>
+      <option value="duration_desc">Plus longs</option>
+      <option value="title">Titre (A–Z)</option>
+    </select>
+    <button type="button" class="btn" id="btnReset">Réinitialiser</button>
+  </section>
+
+  <div class="meta-bar">
+    <span id="resultsMeta"></span>
+    <span id="cacheMeta"></span>
+  </div>
+
+  <div id="stateBox" class="state-box">
+    <div class="spinner"></div>
+    <div>Chargement de tous les épisodes…</div>
+  </div>
+
+  <main id="grid" class="grid" aria-live="polite"></main>
+  <nav id="pagination" class="pagination" aria-label="Pagination"></nav>
+
+  <footer id="fundingFooter" class="funding-footer" aria-label="Financeurs et partenaires institutionnels"></footer>
+</div>
+
+<div id="modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <button type="button" class="modal-close" id="modalClose" aria-label="Fermer">×</button>
+    <div class="modal-head">
+      <img id="modalImg" src="" alt="" referrerpolicy="no-referrer">
+      <div>
+        <div id="modalMeta" class="card-meta"></div>
+        <h2 id="modalTitle"></h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="modalPlayBtn">Écouter</button>
+          <a id="modalExtLink" class="btn" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Page Ausha</a>
+        </div>
+      </div>
+    </div>
+    <div id="modalNotes" class="modal-notes"></div>
+  </div>
+</div>
+
+<div id="playerBar" class="player-bar">
+  <div class="player-inner">
+    <div class="player-info">
+      <img id="playerImg" src="" alt="" referrerpolicy="no-referrer">
+      <div style="min-width:0;">
+        <div id="playerTitle" class="player-title"></div>
+        <div id="playerDate" class="player-date"></div>
+      </div>
+    </div>
+    <div class="player-center">
+      <div class="player-controls">
+        <button type="button" class="p-btn" id="playerBack">-15s</button>
+        <button type="button" class="p-btn play" id="playerPlay">Lecture</button>
+        <button type="button" class="p-btn" id="playerFwd">+15s</button>
+      </div>
+      <div class="player-seek-row">
+        <span id="playerCur">0:00</span>
+        <input type="range" id="playerSeek" min="0" max="100" value="0" step="1">
+        <span id="playerDur">0:00</span>
+      </div>
+      <div id="playerErr" class="player-err"></div>
+    </div>
+    <div class="player-right">
+      <button type="button" class="p-btn" id="playerSpeed">1x</button>
+      <button type="button" class="p-btn" id="playerClose" aria-label="Fermer le lecteur">×</button>
+    </div>
+  </div>
+  <audio id="audioEl" preload="none"></audio>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // === CONFIGURATION ===
+  const CONFIG = {
+    // Vérifiez cette URL dans Ausha (icône RSS sur https://podcast.ausha.co/wne)
+    RSS_FEED_URL: 'https://feed.ausha.co/jeQwGUg92LjE',
+    // Fortement recommandé pour un iframe Wix : URL de votre Cloudflare Worker
+    PROXY_URL: 'https://lucky-star-5533.ledermann-antoine.workers.dev/',
+    PER_PAGE: 24,
+    CACHE_KEY: 'wne_podcast_index_v2',
+    CACHE_TTL_MS: 15 * 60 * 1000,
+    TIMEOUT_MS: 10000
+  };
+
+  /*
+   * === BANDEAU FINANCEURS & OBLIGATIONS DE PUBLICITÉ (RADIO WNE) ===
+   * Remplacez simplement `logoUrl: ''` par l'URL publique du logo officiel
+   * (hébergé sur Wix Media ou votre serveur) pour afficher le vrai logo PNG/SVG.
+   * Tant que `logoUrl` est vide (ou inaccessible), un cartouche propre s'affiche.
+   * Passez `enabled: false` pour masquer un partenaire dont la convention n'est pas encore signée.
+   * Note : l'emblème officiel de l'Union européenne (12 étoiles, proportions 3:2,
+   * #003399 / #FFCC00) est déjà intégré en SVG vectoriel conforme.
+   */
+  const EU_FLAG_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 180" width="66" height="44" role="img" aria-label="Drapeau de l’Union européenne" style="display:block;flex-shrink:0;border-radius:2px;"><rect width="270" height="180" fill="#003399"/><polygon points="135.00,20.00 137.25,26.91 144.51,26.91 138.63,31.18 140.88,38.09 135.00,33.82 129.12,38.09 131.37,31.18 125.49,26.91 132.75,26.91" fill="#FFCC00"/><polygon points="165.00,28.04 167.25,34.95 174.51,34.95 168.63,39.22 170.88,46.13 165.00,41.86 159.12,46.13 161.37,39.22 155.49,34.95 162.75,34.95" fill="#FFCC00"/><polygon points="186.96,50.00 189.21,56.91 196.47,56.91 190.59,61.18 192.84,68.09 186.96,63.82 181.08,68.09 183.33,61.18 177.45,56.91 184.72,56.91" fill="#FFCC00"/><polygon points="195.00,80.00 197.25,86.91 204.51,86.91 198.63,91.18 200.88,98.09 195.00,93.82 189.12,98.09 191.37,91.18 185.49,86.91 192.75,86.91" fill="#FFCC00"/><polygon points="186.96,110.00 189.21,116.91 196.47,116.91 190.59,121.18 192.84,128.09 186.96,123.82 181.08,128.09 183.33,121.18 177.45,116.91 184.72,116.91" fill="#FFCC00"/><polygon points="165.00,131.96 167.25,138.87 174.51,138.87 168.63,143.14 170.88,150.05 165.00,145.78 159.12,150.05 161.37,143.14 155.49,138.87 162.75,138.87" fill="#FFCC00"/><polygon points="135.00,140.00 137.25,146.91 144.51,146.91 138.63,151.18 140.88,158.09 135.00,153.82 129.12,158.09 131.37,151.18 125.49,146.91 132.75,146.91" fill="#FFCC00"/><polygon points="105.00,131.96 107.25,138.87 114.51,138.87 108.63,143.14 110.88,150.05 105.00,145.78 99.12,150.05 101.37,143.14 95.49,138.87 102.75,138.87" fill="#FFCC00"/><polygon points="83.04,110.00 85.28,116.91 92.55,116.91 86.67,121.18 88.92,128.09 83.04,123.82 77.16,128.09 79.41,121.18 73.53,116.91 80.79,116.91" fill="#FFCC00"/><polygon points="75.00,80.00 77.25,86.91 84.51,86.91 78.63,91.18 80.88,98.09 75.00,93.82 69.12,98.09 71.37,91.18 65.49,86.91 72.75,86.91" fill="#FFCC00"/><polygon points="83.04,50.00 85.28,56.91 92.55,56.91 86.67,61.18 88.92,68.09 83.04,63.82 77.16,68.09 79.41,61.18 73.53,56.91 80.79,56.91" fill="#FFCC00"/><polygon points="105.00,28.04 107.25,34.95 114.51,34.95 108.63,39.22 110.88,46.13 105.00,41.86 99.12,46.13 101.37,39.22 95.49,34.95 102.75,34.95" fill="#FFCC00"/></svg>';
+
+  const FUNDERS = [
+    // --- Ligne 1 : Union européenne & programmes européens (obligations visibilité UE) ---
+    {
+      id: 'fse_plus',
+      group: 'eu',
+      enabled: true, // Accordé — Wunderparlement (FSE+)
+      name: 'FSE+',
+      subtitle: 'Wunderparlement',
+      color: '#003399',
+      logoUrl: '', // URL officielle logo FSE+ France / Grand Est
+      href: 'https://www.wunderparlement.eu'
+    },
+    {
+      id: 'erasmus_plus',
+      group: 'eu',
+      enabled: true, // Accordé — Mulhouse capitale du monde (Erasmus+ KA122)
+      name: 'Erasmus+',
+      subtitle: 'KA122 · Mulhouse capitale du monde',
+      color: '#004494',
+      logoUrl: '', // URL officielle logo Erasmus+
+      href: ''
+    },
+    {
+      id: 'ces_esc',
+      group: 'eu',
+      enabled: true, // Structure labellisée accueil & envoi (Corps européen de solidarité)
+      name: 'Corps européen de solidarité',
+      subtitle: 'European Solidarity Corps',
+      color: '#0066CC',
+      logoUrl: '', // URL officielle logo CES / ESC
+      href: ''
+    },
+    {
+      id: 'interreg',
+      group: 'eu',
+      enabled: true, // Projet partenaire Art'Rhena+ (Interreg Rhin Supérieur)
+      name: 'Interreg Rhin Supérieur',
+      subtitle: 'Projet partenaire Art’Rhena+',
+      color: '#009FE3',
+      logoUrl: '', // URL officielle logo Interreg Rhin Supérieur
+      href: ''
+    },
+
+    // --- Ligne 2 : État, collectivités & Eurodistrict ---
+    {
+      id: 'prefet_grand_est',
+      group: 'institutional',
+      enabled: true, // Remplace le logo DRAC selon la demande sur Hopla 2026 (bloc_marque_prefecture_grand_est_eps.zip reçu par mail)
+      name: 'Préfet de la région Grand Est',
+      subtitle: 'État · Culture / ASP',
+      useFrenchTricolor: true,
+      color: '#000091',
+      logoUrl: '', // Convertir/héberger le PNG issu de bloc_marque_prefecture_grand_est_eps.zip
+      href: ''
+    },
+    {
+      id: 'region_grand_est',
+      group: 'institutional',
+      enabled: true, // Budget prévisionnel 2027 — vérifier statut signé avant diffusion publique si nécessaire
+      name: 'Région Grand Est',
+      subtitle: 'Grand Est',
+      color: '#005A8B',
+      logoUrl: '', // URL officielle logo Région Grand Est
+      href: ''
+    },
+    {
+      id: 'cea',
+      group: 'institutional',
+      enabled: true, // Collectivité européenne d'Alsace (subvention 2026/2027, Festival Décodage)
+      name: 'Collectivité européenne d’Alsace',
+      subtitle: 'CeA',
+      color: '#E30613',
+      logoUrl: '', // URL officielle logo CeA
+      href: ''
+    },
+    {
+      id: 'mulhouse',
+      group: 'institutional',
+      enabled: true, // Ville de Mulhouse (soutien Hopla Mulhouse & subventions)
+      name: 'Ville de Mulhouse',
+      subtitle: 'Mulhouse',
+      color: '#D41317',
+      logoUrl: '', // URL officielle logo Ville de Mulhouse
+      href: ''
+    },
+    {
+      id: 'eurhena',
+      group: 'institutional',
+      enabled: true, // Eurodistrict Eurhena (budget prévisionnel 2027) — passer à false si convention non encore validée
+      name: 'Eurodistrict Eurhena',
+      subtitle: 'Coopération transfrontalière',
+      color: '#008B8B',
+      logoUrl: '', // URL officielle logo Eurodistrict Eurhena
+      href: ''
+    },
+
+    // --- Ligne 3 : Dispositifs franco-allemands & partenaires ponctuels ---
+    {
+      id: 'ofaj',
+      group: 'secondary',
+      enabled: true, // Service civique franco-allemand
+      name: 'OFAJ',
+      subtitle: 'Service civique franco-allemand',
+      logoUrl: '',
+      href: ''
+    },
+    {
+      id: 'buergerfonds',
+      group: 'secondary',
+      enabled: true, // Fonds citoyen franco-allemand (rencontre Illu / ZMF)
+      name: 'Fonds citoyen franco-allemand',
+      subtitle: 'Bürgerfonds',
+      logoUrl: '',
+      href: ''
+    },
+    {
+      id: 'stadt_freiburg',
+      group: 'secondary',
+      enabled: false, // Partenaire culturel (Hopla Mulhouse / ZMF) — passer à true si souhaité
+      name: 'Stadt Freiburg',
+      subtitle: 'Partenaire transfrontalier',
+      logoUrl: '',
+      href: ''
+    }
+  ];
+
+  const FALLBACK_SVG = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">' +
+    '<rect width="300" height="300" fill="#1e293b"/>' +
+    '<text x="150" y="158" font-family="system-ui,sans-serif" font-size="40" font-weight="700" fill="#94a3b8" text-anchor="middle">WNE</text>' +
+    '</svg>'
+  );
+
+  const ACCENT_MAP = {
+    a: '[aàâäáãåÀÂÄÁÃÅ]', e: '[eèéêëÈÉÊË]', i: '[iìîïÌÎÏ]',
+    o: '[oòôöóõÒÔÖÓÕ]', u: '[uùûüÙÛÜ]', c: '[cçÇ]', n: '[nñÑ]', y: '[yÿýŸÝ]'
+  };
+
+  const safeStorage = {
+    get(k) { try { return window.localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { window.localStorage.setItem(k, v); } catch {} },
+    remove(k) { try { window.localStorage.removeItem(k); } catch {} }
+  };
+
+  const state = {
+    podcastTitle: 'Podcasts WNE',
+    channelImg: '',
+    episodes: [],
+    filtered: [],
+    page: 1,
+    currentEp: null,
+    speeds: [1, 1.25, 1.5, 2],
+    speedIdx: 0
+  };
+
+  const $ = id => document.getElementById(id);
+  const elPodcastTitle = $('elPodcastTitle');
+  const elStatus = $('elStatus');
+  const btnRefresh = $('btnRefresh');
+  const btnImportXml = $('btnImportXml');
+  const fileInput = $('fileInput');
+  const searchInput = $('searchInput');
+  const yearFilter = $('yearFilter');
+  const durFilter = $('durFilter');
+  const sortSelect = $('sortSelect');
+  const btnReset = $('btnReset');
+  const resultsMeta = $('resultsMeta');
+  const cacheMeta = $('cacheMeta');
+  const stateBox = $('stateBox');
+  const grid = $('grid');
+  const pagination = $('pagination');
+  const fundingFooter = $('fundingFooter');
+
+  const modal = $('modal');
+  const modalClose = $('modalClose');
+  const modalImg = $('modalImg');
+  const modalMeta = $('modalMeta');
+  const modalTitle = $('modalTitle');
+  const modalPlayBtn = $('modalPlayBtn');
+  const modalNotes = $('modalNotes');
+  const modalExtLink = $('modalExtLink');
+
+  const playerBar = $('playerBar');
+  const playerImg = $('playerImg');
+  const playerTitle = $('playerTitle');
+  const playerDate = $('playerDate');
+  const playerPlay = $('playerPlay');
+  const playerBack = $('playerBack');
+  const playerFwd = $('playerFwd');
+  const playerSeek = $('playerSeek');
+  const playerCur = $('playerCur');
+  const playerDur = $('playerDur');
+  const playerSpeed = $('playerSpeed');
+  const playerClose = $('playerClose');
+  const playerErr = $('playerErr');
+  const audioEl = $('audioEl');
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeUrl(u) {
+    if (!u) return '';
+    const s = String(u).trim();
+    return /^https?:\/\//i.test(s) ? s : '';
+  }
+
+  function safeImgUrl(u) {
+    if (!u) return '';
+    const s = String(u).trim();
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^data:image\/(png|jpeg|jpg|svg\+xml|webp|gif);base64,/i.test(s)) return s;
+    return '';
+  }
+
+  function renderFunderBadgeContent(f) {
+    if (f.useFrenchTricolor) {
+      return '<span class="funder-badge">' +
+        '<span class="funder-fr-flag" aria-hidden="true">' +
+          '<i style="background:#000091"></i><i style="background:#ffffff"></i><i style="background:#E1000F"></i>' +
+        '</span>' +
+        '<span class="funder-badge-txt">' +
+          '<span class="funder-badge-name">' + escapeHtml(f.name) + '</span>' +
+          (f.subtitle ? '<span class="funder-badge-sub">' + escapeHtml(f.subtitle) + '</span>' : '') +
+        '</span>' +
+      '</span>';
+    }
+    return '<span class="funder-badge">' +
+      '<span class="funder-swatch" style="background:' + escapeHtml(f.color || '#0284c7') + ';" aria-hidden="true"></span>' +
+      '<span class="funder-badge-txt">' +
+        '<span class="funder-badge-name">' + escapeHtml(f.name) + '</span>' +
+        (f.subtitle ? '<span class="funder-badge-sub">' + escapeHtml(f.subtitle) + '</span>' : '') +
+      '</span>' +
+    '</span>';
+  }
+
+  function buildFunderElement(f, isSecondary) {
+    const href = safeUrl(f.href);
+    const tag = href ? 'a' : 'div';
+    const el = document.createElement(tag);
+    el.className = isSecondary ? 'funder-pill' : 'funder-tile';
+    if (href) {
+      el.href = href;
+      el.target = '_blank';
+      el.rel = 'noopener noreferrer';
+    }
+    el.title = f.name + (f.subtitle ? ' — ' + f.subtitle : '');
+
+    const imgSrc = safeImgUrl(f.logoUrl);
+    if (imgSrc) {
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = f.name;
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.dataset.funderLogo = '1';
+      img.addEventListener('error', () => {
+        el.innerHTML = isSecondary
+          ? '<strong>' + escapeHtml(f.name) + '</strong>' + (f.subtitle ? ' · ' + escapeHtml(f.subtitle) : '')
+          : renderFunderBadgeContent(f);
+      }, { once: true });
+      el.appendChild(img);
+    } else {
+      el.innerHTML = isSecondary
+        ? '<strong>' + escapeHtml(f.name) + '</strong>' + (f.subtitle ? ' · ' + escapeHtml(f.subtitle) : '')
+        : renderFunderBadgeContent(f);
+    }
+    return el;
+  }
+
+  function renderFundingFooter() {
+    if (!fundingFooter) return;
+    fundingFooter.innerHTML = '';
+
+    const euFunders = FUNDERS.filter(f => f.enabled && f.group === 'eu');
+    const instFunders = FUNDERS.filter(f => f.enabled && f.group === 'institutional');
+    const secFunders = FUNDERS.filter(f => f.enabled && f.group === 'secondary');
+
+    // Ligne 1 : Union européenne + programmes européens
+    const euRow = document.createElement('div');
+    euRow.className = 'funding-eu-row';
+
+    const euLockup = document.createElement('div');
+    euLockup.className = 'eu-lockup';
+    euLockup.innerHTML = EU_FLAG_SVG +
+      '<div class="eu-lockup-text">' +
+        '<span>Cofinancé par</span>' +
+        '<span>l’Union européenne</span>' +
+      '</div>';
+    euRow.appendChild(euLockup);
+
+    if (euFunders.length) {
+      const euGrid = document.createElement('div');
+      euGrid.className = 'funder-grid';
+      euFunders.forEach(f => euGrid.appendChild(buildFunderElement(f, false)));
+      euRow.appendChild(euGrid);
+    }
+    fundingFooter.appendChild(euRow);
+
+    // Ligne 2 : État, Région, Collectivité, Ville, Eurodistrict
+    if (instFunders.length) {
+      const instWrap = document.createElement('div');
+      instWrap.className = 'funding-inst-row';
+      const label = document.createElement('p');
+      label.className = 'funding-label';
+      label.textContent = 'Avec le soutien de nos financeurs et partenaires institutionnels';
+      instWrap.appendChild(label);
+
+      const instGrid = document.createElement('div');
+      instGrid.className = 'funder-grid';
+      instFunders.forEach(f => instGrid.appendChild(buildFunderElement(f, false)));
+      instWrap.appendChild(instGrid);
+      fundingFooter.appendChild(instWrap);
+    }
+
+    // Ligne 3 : Dispositifs franco-allemands & partenaires complémentaires
+    if (secFunders.length) {
+      const secRow = document.createElement('div');
+      secRow.className = 'funding-secondary-row';
+      secFunders.forEach(f => secRow.appendChild(buildFunderElement(f, true)));
+      fundingFooter.appendChild(secRow);
+    }
+
+    // Mention des projets & clause européenne réglementaire
+    const proj = document.createElement('p');
+    proj.className = 'funding-projects';
+    proj.innerHTML =
+      'Projets soutenus : ' +
+      '<a href="https://www.wunderparlement.eu" target="_blank" rel="noopener noreferrer"><strong>Wunderparlement</strong></a> (FSE+) · ' +
+      '<strong>Mulhouse capitale du monde</strong> (Erasmus+ KA122) · ' +
+      '<strong>Volontariat européen</strong> (Corps européen de solidarité &amp; OFAJ) · ' +
+      '<strong>Art’Rhena+</strong> (Interreg Rhin Supérieur).';
+    fundingFooter.appendChild(proj);
+
+    const disc = document.createElement('p');
+    disc.className = 'funding-disclaimer';
+    disc.textContent =
+      'Les points de vue et opinions exprimés n’engagent toutefois que leur(s) auteur(s) et ne reflètent pas nécessairement ceux de l’Union européenne ni de l’autorité chargée de l’octroi. Ni l’Union européenne ni l’autorité chargée de l’octroi ne peuvent en être tenues pour responsables.';
+    fundingFooter.appendChild(disc);
+
+    const legal = document.createElement('p');
+    legal.className = 'funding-legal';
+    legal.innerHTML =
+      '<a href="https://www.radiowne.eu" target="_blank" rel="noopener noreferrer">Radio WNE</a> est un projet porté par ' +
+      '<a href="https://www.lagence.info" target="_blank" rel="noopener noreferrer">L’Agence de communication sociale et solidaire</a> — ' +
+      '53 avenue du Président Kennedy, 68200 Mulhouse.';
+    fundingFooter.appendChild(legal);
+  }
+
+  function normalizeText(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  function getSearchTerms() {
+    return normalizeText(searchInput.value)
+      .split(/\s+/)
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+  }
+
+  function highlightText(text, terms) {
+    if (!terms.length || !text) return escapeHtml(text || '');
+    const patterns = [...new Set(terms)].filter(t => t.length >= 2).map(t =>
+      t.split('').map(ch => ACCENT_MAP[ch] || ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')
+    );
+    if (!patterns.length) return escapeHtml(text);
+    const re = new RegExp('(' + patterns.join('|') + ')', 'gi');
+    return String(text).split(re).map((part, i) =>
+      i % 2 === 1 ? '<mark>' + escapeHtml(part) + '</mark>' : escapeHtml(part)
+    ).join('');
+  }
+
+  function parseDuration(raw) {
+    if (!raw) return 0;
+    const s = String(raw).trim();
+    if (/^\d+$/.test(s)) return parseInt(s, 10);
+    const parts = s.split(':').map(n => parseInt(n, 10));
+    if (parts.some(Number.isNaN)) return 0;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return 0;
+  }
+
+  function formatDuration(sec) {
+    if (!sec || sec <= 0 || !Number.isFinite(sec)) return '';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (h > 0) return h + 'h ' + String(m).padStart(2, '0') + 'min';
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function formatTime(sec) {
+    if (!sec || !Number.isFinite(sec) || sec < 0) return '0:00';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '';
+    try {
+      return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(ts));
+    } catch {
+      return new Date(ts).toISOString().slice(0, 10);
+    }
+  }
+
+  function htmlToPlainText(html) {
+    if (!html) return '';
+    const doc = new DOMParser().parseFromString(String(html), 'text/html');
+    return (doc.body && doc.body.textContent ? doc.body.textContent : '').replace(/\s+/g, ' ').trim();
+  }
+
+  function renderSafeNotes(targetEl, html) {
+    targetEl.innerHTML = '';
+    if (!html) {
+      targetEl.textContent = 'Aucune description fournie pour cet épisode.';
+      return;
+    }
+    const allowed = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'A', 'H2', 'H3', 'H4', 'BLOCKQUOTE']);
+    const doc = new DOMParser().parseFromString(String(html), 'text/html');
+
+    function cloneSafe(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return document.createTextNode(node.nodeValue || '');
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return null;
+      const tag = node.tagName.toUpperCase();
+      if (tag === 'SCRIPT' || tag === 'STYLE') return null;
+
+      const frag = document.createDocumentFragment();
+      if (allowed.has(tag)) {
+        const el = document.createElement(tag.toLowerCase());
+        if (tag === 'A') {
+          const href = safeUrl(node.getAttribute('href'));
+          if (href) {
+            el.setAttribute('href', href);
+            el.setAttribute('target', '_blank');
+            el.setAttribute('rel', 'noopener noreferrer');
+          } else {
+            for (const ch of node.childNodes) {
+              const c = cloneSafe(ch);
+              if (c) frag.appendChild(c);
+            }
+            return frag;
+          }
+        }
+        for (const ch of node.childNodes) {
+          const c = cloneSafe(ch);
+          if (c) el.appendChild(c);
+        }
+        return el;
+      }
+      for (const ch of node.childNodes) {
+        const c = cloneSafe(ch);
+        if (c) frag.appendChild(c);
+      }
+      return frag;
+    }
+
+    for (const ch of doc.body.childNodes) {
+      const c = cloneSafe(ch);
+      if (c) targetEl.appendChild(c);
+    }
+  }
+
+  function getChildrenByLocalName(parent, localName) {
+    const out = [];
+    if (!parent || !parent.children) return out;
+    const target = localName.toLowerCase();
+    for (let i = 0; i < parent.children.length; i++) {
+      const el = parent.children[i];
+      const ln = (el.localName || el.nodeName.split(':').pop() || '').toLowerCase();
+      if (ln === target) out.push(el);
+    }
+    return out;
+  }
+
+  function getFirstChildText(parent, names) {
+    for (const name of names) {
+      const nodes = getChildrenByLocalName(parent, name);
+      if (nodes.length && nodes[0].textContent != null) {
+        const v = nodes[0].textContent.trim();
+        if (v) return v;
+      }
+    }
+    return '';
+  }
+
+  function getFirstChildAttr(parent, localName, attrName) {
+    const nodes = getChildrenByLocalName(parent, localName);
+    for (const node of nodes) {
+      const v = node.getAttribute(attrName);
+      if (v && v.trim()) return v.trim();
+    }
+    return '';
+  }
+
+  function extractImage(parent, rawHtml, fallback) {
+    const candidates = [];
+    candidates.push(getFirstChildAttr(parent, 'image', 'href'));
+    candidates.push(getFirstChildAttr(parent, 'thumbnail', 'url'));
+    const mediaContents = getChildrenByLocalName(parent, 'content');
+    for (const mc of mediaContents) {
+      const medium = (mc.getAttribute('medium') || '').toLowerCase();
+      const type = (mc.getAttribute('type') || '').toLowerCase();
+      if (medium === 'image' || type.startsWith('image/')) {
+        candidates.push(mc.getAttribute('url'));
+      }
+    }
+    for (const imgNode of getChildrenByLocalName(parent, 'image')) {
+      const u = getFirstChildText(imgNode, ['url']);
+      if (u) candidates.push(u);
+    }
+    if (rawHtml) {
+      const m = String(rawHtml).match(/<img[^>]+src=["']([^"']+)["']/i);
+      if (m && m[1]) candidates.push(m[1]);
+    }
+    for (const c of candidates) {
+      const ok = safeUrl(c);
+      if (ok) return ok;
+    }
+    return fallback || '';
+  }
+
+  function parseFeedXml(xmlText) {
+    const cleaned = String(xmlText || '').replace(/^\uFEFF/, '').trim();
+    if (!cleaned) throw new Error('Flux vide.');
+    const head = cleaned.slice(0, 400).toLowerCase();
+    if (head.startsWith('<!doctype html') || head.startsWith('<html')) {
+      throw new Error('Réponse HTML reçue au lieu de XML (blocage proxy/Cloudflare ou URL invalide).');
+    }
+    const doc = new DOMParser().parseFromString(cleaned, 'text/xml');
+    if (doc.getElementsByTagName('parsererror').length > 0) {
+      throw new Error('XML invalide ou tronqué (début reçu : ' + cleaned.slice(0, 120).replace(/\s+/g, ' ') + ').');
+    }
+    const channel = getChildrenByLocalName(doc.documentElement, 'channel')[0] || doc.getElementsByTagName('channel')[0];
+    if (!channel) throw new Error('Balise <channel> introuvable — ce n’est pas un flux RSS podcast.');
+
+    const podcastTitle = getFirstChildText(channel, ['title']) || 'Podcasts WNE';
+    const channelImg = extractImage(channel, '', '');
+    const items = getChildrenByLocalName(channel, 'item');
+    if (!items.length) throw new Error('Le flux RSS est valide mais ne contient aucun épisode (<item>).');
+
+    const episodes = items.map((item, idx) => {
+      const title = getFirstChildText(item, ['title']) || 'Épisode ' + (idx + 1);
+      const link = safeUrl(getFirstChildText(item, ['link']));
+      const pubRaw = getFirstChildText(item, ['pubDate', 'published']);
+      const pubTs = pubRaw ? (Date.parse(pubRaw) || 0) : 0;
+      const year = pubTs ? String(new Date(pubTs).getFullYear()) : '';
+      const epNum = getFirstChildText(item, ['episode']);
+      const seasonNum = getFirstChildText(item, ['season']);
+
+      let audio = '';
+      for (const enc of getChildrenByLocalName(item, 'enclosure')) {
+        const u = safeUrl(enc.getAttribute('url'));
+        if (u) { audio = u; break; }
+      }
+
+      const encoded = getFirstChildText(item, ['encoded']);
+      const desc = getFirstChildText(item, ['description']);
+      const summary = getFirstChildText(item, ['summary']);
+      const rawHtml = [encoded, desc, summary].sort((a, b) => b.length - a.length)[0] || '';
+      const plain = htmlToPlainText(rawHtml);
+      const excerpt = plain.length > 210 ? plain.slice(0, 210).trimEnd() + '…' : plain;
+      const duration = parseDuration(getFirstChildText(item, ['duration']));
+      const image = extractImage(item, rawHtml, channelImg);
+
+      return {
+        id: getFirstChildText(item, ['guid']) || (link + '#' + idx),
+        title,
+        link,
+        pubTs,
+        year,
+        epNum,
+        seasonNum,
+        audio,
+        duration,
+        image,
+        excerpt,
+        rawHtml,
+        searchBlob: normalizeText(title + ' ' + plain + ' ' + epNum + ' ' + year)
+      };
+    });
+
+    return { podcastTitle, channelImg, episodes };
+  }
+
+  async function fetchWithTimeout(url, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+      return await res.text();
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw new Error('Délai dépassé (' + (timeoutMs / 1000) + 's)');
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function buildSources(feedUrl) {
+    const list = [];
+    if (CONFIG.PROXY_URL && CONFIG.PROXY_URL.trim()) {
+      const p = CONFIG.PROXY_URL.trim();
+      const target = (p.endsWith('=') || p.endsWith('?')) ? p + encodeURIComponent(feedUrl) : p;
+      list.push({ label: 'Worker / Proxy configuré', url: target });
+    }
+    list.push({ label: 'Accès direct RSS', url: feedUrl });
+    list.push({ label: 'Proxy allorigins.win', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(feedUrl) });
+    list.push({ label: 'Proxy corsproxy.io', url: 'https://corsproxy.io/?url=' + encodeURIComponent(feedUrl) });
+    list.push({ label: 'Proxy codetabs.com', url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(feedUrl) });
+    return list;
+  }
+
+  function populateYears() {
+    const current = yearFilter.value;
+    const years = [...new Set(state.episodes.map(e => e.year).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+    yearFilter.innerHTML = '<option value="">Toutes les années</option>' +
+      years.map(y => '<option value="' + escapeHtml(y) + '">' + escapeHtml(y) + '</option>').join('');
+    if (years.includes(current)) yearFilter.value = current;
+  }
+
+  function applyFilters(resetPage) {
+    if (resetPage) state.page = 1;
+    const terms = getSearchTerms();
+    const year = yearFilter.value;
+    const dur = durFilter.value;
+    const sort = sortSelect.value;
+
+    let list = state.episodes.filter(ep => {
+      if (year && ep.year !== year) return false;
+      if (dur === 'short' && (!ep.duration || ep.duration >= 600)) return false;
+      if (dur === 'mid' && (ep.duration < 600 || ep.duration > 1800)) return false;
+      if (dur === 'long' && ep.duration <= 1800) return false;
+      if (terms.length && !terms.every(t => ep.searchBlob.includes(t))) return false;
+      return true;
+    });
+
+    list.sort((a, b) => {
+      if (sort === 'oldest') return a.pubTs - b.pubTs;
+      if (sort === 'duration_desc') return b.duration - a.duration;
+      if (sort === 'title') return a.title.localeCompare(b.title, 'fr');
+      return b.pubTs - a.pubTs;
+    });
+
+    state.filtered = list;
+    render();
+  }
+
+  function render() {
+    const total = state.filtered.length;
+    const pages = Math.max(1, Math.ceil(total / CONFIG.PER_PAGE));
+    if (state.page > pages) state.page = pages;
+    const start = (state.page - 1) * CONFIG.PER_PAGE;
+    const slice = state.filtered.slice(start, start + CONFIG.PER_PAGE);
+    const terms = getSearchTerms();
+
+    resultsMeta.textContent = total === 0
+      ? 'Aucun épisode trouvé.'
+      : total + ' épisode' + (total > 1 ? 's' : '') + ' · page ' + state.page + '/' + pages;
+
+    if (!slice.length) {
+      grid.innerHTML = '';
+      pagination.innerHTML = '';
+      stateBox.className = 'state-box';
+      stateBox.style.display = 'block';
+      stateBox.textContent = 'Aucun épisode ne correspond à votre recherche.';
+      return;
+    }
+
+    stateBox.style.display = 'none';
+    const chImgAttr = escapeHtml(state.channelImg || '');
+
+    grid.innerHTML = slice.map((ep, i) => {
+      const globalIdx = start + i;
+      const thumb = escapeHtml(ep.image || state.channelImg || FALLBACK_SVG);
+      const durLabel = formatDuration(ep.duration);
+      const dateStr = formatDate(ep.pubTs);
+      const tag = ep.epNum ? 'Ép. ' + escapeHtml(ep.epNum) : '';
+      return '<article class="card">' +
+        '<div class="thumb-wrap" data-open="' + globalIdx + '">' +
+          '<img src="' + thumb + '" data-channel-img="' + chImgAttr + '" alt="' + escapeHtml(ep.title) + '" loading="lazy" referrerpolicy="no-referrer">' +
+          (durLabel ? '<span class="badge-dur">' + escapeHtml(durLabel) + '</span>' : '') +
+        '</div>' +
+        '<div class="card-body">' +
+          '<div class="card-meta">' +
+            (tag ? '<span>' + tag + '</span>' : '') +
+            (tag && dateStr ? '<span>•</span>' : '') +
+            (dateStr ? '<span>' + escapeHtml(dateStr) + '</span>' : '') +
+          '</div>' +
+          '<h3 class="card-title" data-open="' + globalIdx + '">' + highlightText(ep.title, terms) + '</h3>' +
+          '<p class="card-excerpt">' + highlightText(ep.excerpt, terms) + '</p>' +
+          '<div class="card-actions">' +
+            '<button type="button" class="btn btn-primary" data-play="' + globalIdx + '"' + (ep.audio ? '' : ' disabled') + '>Écouter</button>' +
+            '<button type="button" class="btn" data-open="' + globalIdx + '">Détails</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    renderPagination(pages);
+  }
+
+  function renderPagination(pages) {
+    if (pages <= 1) { pagination.innerHTML = ''; return; }
+    const p = state.page;
+    const btns = [];
+    const pushBtn = (label, target, active, disabled) => {
+      btns.push('<button type="button" class="btn' + (active ? ' active' : '') + '" data-page="' + target + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>');
+    };
+    pushBtn('←', p - 1, false, p === 1);
+    const nums = new Set([1, pages, p - 1, p, p + 1]);
+    const sorted = [...nums].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+    let prev = 0;
+    for (const n of sorted) {
+      if (prev && n - prev > 1) btns.push('<span style="padding:0 4px;color:var(--muted);">…</span>');
+      pushBtn(String(n), n, n === p, false);
+      prev = n;
+    }
+    pushBtn('→', p + 1, false, p === pages);
+    pagination.innerHTML = btns.join('');
+  }
+
+  function showLoading(msg) {
+    grid.innerHTML = '';
+    pagination.innerHTML = '';
+    stateBox.className = 'state-box';
+    stateBox.style.display = 'block';
+    stateBox.innerHTML = '<div class="spinner"></div><div>' + escapeHtml(msg) + '</div>';
+  }
+
+  function showError(diagnostics, feedUrl) {
+    grid.innerHTML = '';
+    pagination.innerHTML = '';
+    elStatus.textContent = 'Flux inaccessible';
+    resultsMeta.textContent = '';
+    stateBox.className = 'state-box error';
+    stateBox.style.display = 'block';
+    stateBox.innerHTML =
+      '<strong>Impossible de récupérer le flux RSS depuis ce navigateur / iframe.</strong>' +
+      '<p style="margin:6px 0 0;font-size:13px;">Le navigateur ou Wix bloque généralement les appels directs vers Ausha (CORS) et les proxies gratuits peuvent être filtrés. Voici le détail exact des tentatives :</p>' +
+      '<div class="diag-list">' +
+        diagnostics.map(d => '<div class="diag-item"><strong>' + escapeHtml(d.label) + '</strong> : ' + escapeHtml(d.error) + '<br><span style="color:#64748b;">' + escapeHtml(d.url) + '</span></div>').join('') +
+      '</div>' +
+      '<div class="recovery-row">' +
+        '<input type="url" id="customFeedInput" value="' + escapeHtml(feedUrl) + '" placeholder="https://feed.ausha.co/...">' +
+        '<button type="button" class="btn btn-primary" id="btnRetryCustom">Tester cette URL</button>' +
+        '<a class="btn" href="' + escapeHtml(safeUrl(feedUrl) || '#') + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Ouvrir le RSS</a>' +
+      '</div>' +
+      '<div class="drop-hint">' +
+        '<strong>Solution immédiate :</strong> ouvrez le flux RSS ci-dessus, enregistrez-le (<em>Ctrl+S</em> → fichier <code>.xml</code>), puis glissez-déposez le fichier ici (ou cliquez sur « Importer .xml » en haut).' +
+      '</div>';
+
+    $('btnRetryCustom').addEventListener('click', () => {
+      const next = $('customFeedInput').value.trim();
+      if (!safeUrl(next)) return;
+      CONFIG.RSS_FEED_URL = next;
+      loadFeed(true);
+    });
+  }
+
+  function applyParsedData(data, sourceLabel) {
+    state.podcastTitle = data.podcastTitle;
+    state.channelImg = data.channelImg;
+    state.episodes = data.episodes;
+    elPodcastTitle.textContent = data.podcastTitle;
+    elStatus.textContent = data.episodes.length + ' épisodes indexés (' + sourceLabel + ')';
+    populateYears();
+    applyFilters(true);
+  }
+
+  function saveCache(data, sourceLabel) {
+    const payload = {
+      ts: Date.now(),
+      feedUrl: CONFIG.RSS_FEED_URL,
+      sourceLabel,
+      podcastTitle: data.podcastTitle,
+      channelImg: data.channelImg,
+      episodes: data.episodes
+    };
+    safeStorage.set(CONFIG.CACHE_KEY, JSON.stringify(payload));
+  }
+
+  function readCache() {
+    const raw = safeStorage.get(CONFIG.CACHE_KEY);
+    if (!raw) return null;
+    try {
+      const obj = JSON.parse(raw);
+      if (obj.feedUrl !== CONFIG.RSS_FEED_URL) return null;
+      if (!Array.isArray(obj.episodes) || !obj.episodes.length) return null;
+      if (Date.now() - obj.ts > CONFIG.CACHE_TTL_MS) return null;
+      return obj;
+    } catch {
+      return null;
+    }
+  }
+
+  async function loadFeed(forceRefresh) {
+    if (!forceRefresh) {
+      const cached = readCache();
+      if (cached) {
+        applyParsedData(cached, cached.sourceLabel || 'cache');
+        cacheMeta.textContent = 'En cache local (' + Math.max(1, Math.round((Date.now() - cached.ts) / 60000)) + ' min)';
+        return;
+      }
+    }
+    cacheMeta.textContent = '';
+    btnRefresh.disabled = true;
+    const feedUrl = CONFIG.RSS_FEED_URL.trim();
+    const sources = buildSources(feedUrl);
+    const diagnostics = [];
+
+    for (const src of sources) {
+      showLoading('Tentative via ' + src.label + '…');
+      try {
+        const xml = await fetchWithTimeout(src.url, CONFIG.TIMEOUT_MS);
+        const parsed = parseFeedXml(xml);
+        saveCache(parsed, src.label);
+        applyParsedData(parsed, src.label);
+        cacheMeta.textContent = 'Mis à jour à ' + new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+        btnRefresh.disabled = false;
+        return;
+      } catch (err) {
+        diagnostics.push({ label: src.label, url: src.url, error: err && err.message ? err.message : String(err) });
+      }
+    }
+
+    btnRefresh.disabled = false;
+    showError(diagnostics, feedUrl);
+  }
+
+  function importXmlFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = parseFeedXml(String(reader.result || ''));
+        saveCache(parsed, 'fichier local');
+        applyParsedData(parsed, 'fichier local');
+        cacheMeta.textContent = 'Importé depuis ' + file.name;
+      } catch (err) {
+        showError([{ label: 'Fichier ' + file.name, url: 'Import local', error: err.message || String(err) }], CONFIG.RSS_FEED_URL);
+      }
+    };
+    reader.onerror = () => {
+      showError([{ label: 'Lecture fichier', url: file.name, error: 'Impossible de lire le fichier.' }], CONFIG.RSS_FEED_URL);
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function openModal(ep) {
+    state.currentEp = ep;
+    modalImg.src = ep.image || state.channelImg || FALLBACK_SVG;
+    modalImg.dataset.fb = '0';
+    modalImg.dataset.channelImg = state.channelImg || '';
+    modalTitle.textContent = ep.title;
+    const meta = [];
+    if (ep.epNum) meta.push('Épisode ' + ep.epNum);
+    if (ep.pubTs) meta.push(formatDate(ep.pubTs));
+    if (ep.duration) meta.push(formatDuration(ep.duration));
+    modalMeta.textContent = meta.join(' • ');
+    modalPlayBtn.disabled = !ep.audio;
+    if (ep.link) {
+      modalExtLink.href = ep.link;
+      modalExtLink.style.display = 'inline-block';
+    } else {
+      modalExtLink.style.display = 'none';
+    }
+    renderSafeNotes(modalNotes, ep.rawHtml);
+    modal.classList.add('open');
+  }
+
+  function closeModal() { modal.classList.remove('open'); }
+
+  function playEpisode(ep) {
+    if (!ep || !ep.audio) return;
+    playerErr.style.display = 'none';
+    playerImg.src = ep.image || state.channelImg || FALLBACK_SVG;
+    playerTitle.textContent = ep.title;
+    playerDate.textContent = formatDate(ep.pubTs);
+    if (audioEl.src !== ep.audio) {
+      audioEl.src = ep.audio;
+      audioEl.playbackRate = state.speeds[state.speedIdx];
+    }
+    playerBar.classList.add('open');
+    document.body.classList.add('has-player');
+    audioEl.play().catch(() => {
+      playerErr.textContent = 'Lecture bloquée ou flux audio inaccessible.';
+      playerErr.style.display = 'block';
+      playerPlay.textContent = 'Lecture';
+    });
+  }
+
+  // Fallback miniature : pochette épisode -> pochette chaîne -> SVG WNE
+  // (ignore les logos de financeurs qui ont leur propre repli typographique)
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG') return;
+    if (img.dataset.funderLogo === '1') return;
+    const step = img.dataset.fb || '0';
+    if (step === '0' && img.dataset.channelImg && img.src !== img.dataset.channelImg) {
+      img.dataset.fb = '1';
+      img.src = img.dataset.channelImg;
+    } else if (step !== '2') {
+      img.dataset.fb = '2';
+      img.src = FALLBACK_SVG;
+    }
+  }, true);
+
+  grid.addEventListener('click', (e) => {
+    const playBtn = e.target.closest('[data-play]');
+    if (playBtn) {
+      playEpisode(state.filtered[Number(playBtn.dataset.play)]);
+      return;
+    }
+    const openEl = e.target.closest('[data-open]');
+    if (openEl) {
+      const ep = state.filtered[Number(openEl.dataset.open)];
+      if (ep) openModal(ep);
+    }
+  });
+
+  pagination.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-page]');
+    if (!btn || btn.disabled) return;
+    state.page = Number(btn.dataset.page);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  modalClose.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  modalPlayBtn.addEventListener('click', () => { if (state.currentEp) playEpisode(state.currentEp); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  playerPlay.addEventListener('click', () => {
+    if (audioEl.paused) audioEl.play().catch(() => {});
+    else audioEl.pause();
+  });
+  playerBack.addEventListener('click', () => { audioEl.currentTime = Math.max(0, audioEl.currentTime - 15); });
+  playerFwd.addEventListener('click', () => { audioEl.currentTime = Math.min(audioEl.duration || 0, audioEl.currentTime + 15); });
+  playerSpeed.addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    const rate = state.speeds[state.speedIdx];
+    audioEl.playbackRate = rate;
+    playerSpeed.textContent = rate + 'x';
+  });
+  playerSeek.addEventListener('input', () => {
+    if (audioEl.duration) audioEl.currentTime = (Number(playerSeek.value) / 100) * audioEl.duration;
+  });
+  playerClose.addEventListener('click', () => {
+    audioEl.pause();
+    playerBar.classList.remove('open');
+    document.body.classList.remove('has-player');
+  });
+  audioEl.addEventListener('play', () => { playerPlay.textContent = 'Pause'; });
+  audioEl.addEventListener('pause', () => { playerPlay.textContent = 'Lecture'; });
+  audioEl.addEventListener('error', () => {
+    playerErr.textContent = 'Impossible de lire le fichier audio.';
+    playerErr.style.display = 'block';
+  });
+  audioEl.addEventListener('timeupdate', () => {
+    playerCur.textContent = formatTime(audioEl.currentTime);
+    playerDur.textContent = formatTime(audioEl.duration);
+    if (audioEl.duration) playerSeek.value = String((audioEl.currentTime / audioEl.duration) * 100);
+  });
+
+  let searchTimer = null;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => applyFilters(true), 120);
+  });
+  yearFilter.addEventListener('change', () => applyFilters(true));
+  durFilter.addEventListener('change', () => applyFilters(true));
+  sortSelect.addEventListener('change', () => applyFilters(true));
+  btnReset.addEventListener('click', () => {
+    searchInput.value = '';
+    yearFilter.value = '';
+    durFilter.value = '';
+    sortSelect.value = 'newest';
+    applyFilters(true);
+  });
+
+  btnRefresh.addEventListener('click', () => loadFeed(true));
+  btnImportXml.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) importXmlFile(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  // Glisser-déposer d'un fichier .xml sur la zone d'état
+  ['dragenter', 'dragover'].forEach(evt => {
+    stateBox.addEventListener(evt, (e) => {
+      e.preventDefault();
+      stateBox.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    stateBox.addEventListener(evt, (e) => {
+      e.preventDefault();
+      stateBox.classList.remove('dragover');
+    });
+  });
+  stateBox.addEventListener('drop', (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) importXmlFile(file);
+  });
+
+  renderFundingFooter();
+  loadFeed(false);
+})();
+</script>
+</body>
+</html>
